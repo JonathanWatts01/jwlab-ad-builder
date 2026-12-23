@@ -1,0 +1,6 @@
+FirstName,LastName,SamAccountName,Department,Title,OU,Groups
+Jordan,Kim,jkim,Sales,Sales Associate,Sales,Sales-Team
+Maria,Chen,mchen,Sales,Account Executive,Sales,Sales-Team
+Tom,Nguyen,tnguyen,Sales,Sales Representative,Sales,Sales-Team
+Devin,Patel,dpatel,IT,Help Desk Technician,IT,IT-Team
+Lisa,Garcia,lgarcia,HR,HR Coordinator,HR,HR-Team
