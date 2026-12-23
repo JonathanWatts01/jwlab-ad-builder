@@ -31,7 +31,7 @@ JWLab (OU)
 | `01-Build-DC.ps1` | Rename, static IP, install AD DS, promote to a new forest | Planned |
 | `02-Configure-Services.ps1` | DNS forwarders, DHCP scope and options | Planned |
 | `03-Create-Structure.ps1` | OUs, security groups, users and memberships from a CSV | **Done** |
-| `04-Configure-GPOs.ps1` | Sales share and permissions, drive map, logon banner, lockout policy | Planned |
+| `04-Configure-GPOs.ps1` | Sales share and permissions, account lockout, logon banner, Sales Control Panel restriction, S: drive map with item-level targeting | **Done** |
 | `05-Join-Client.ps1` | Join a workstation to the domain and move it to Workstations | Planned |
 
 ## 03-Create-Structure.ps1
@@ -93,6 +93,34 @@ Summary
 ```
 
 Second run: everything reported `exists`; users skipped 5, all other counts 0. A new user (mchen) signed in to CLIENT01, was forced to change the temporary password, and received the S: drive through her Sales-Team membership.
+
+## 04-Configure-GPOs.ps1
+
+Run on the domain controller as a domain admin. Configures:
+
+1. **Sales share** `\\DC01\Sales` (folder, SMB share, Change on the share and Modify on NTFS for `Sales-Team`)
+2. **Account lockout** in the Default Domain Policy (5 attempts, 15-minute lockout and reset)
+3. **Logon banner** GPO linked to the domain root
+4. **Sales - Block Control Panel** GPO linked to the Sales OU
+5. **Sales - Drive Map** GPO linked to the JWLab OU: maps `S:` with **item-level targeting** on `Sales-Team`, so the drive follows group membership, not OU
+
+The GroupPolicy module has no cmdlets for drive-map preferences or account lockout, so the script writes `Drives.xml` and `GptTmpl.inf` in SYSVOL directly, registers the Drive Maps client-side extension on the GPO, and raises the GPO version so clients apply the change.
+
+```powershell
+# Always back up GPOs before changing them
+Backup-GPO -All -Path C:\GPOBackup
+
+.\scripts\04-Configure-GPOs.ps1 -WhatIf
+.\scripts\04-Configure-GPOs.ps1
+gpupdate /force
+```
+
+Existing GPOs are detected by name; pass `-BannerGpoName`, `-SalesGpoName` or `-DriveMapGpoName` to match a domain built by hand.
+
+### Tested result
+
+- WhatIf against the hand-built domain: 13 items already in place, 0 errors.
+- Rebuild test: the three GPOs were deleted (after `Backup-GPO`) and recreated by the script. On CLIENT01 the logon banner appeared before sign-in, a Sales-Team user (mchen) got `S:` and had Control Panel blocked, and an IT user (dpatel) got no `S:` drive.
 
 ## Skills practiced in the lab
 
