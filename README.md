@@ -33,7 +33,7 @@ JWLab (OU)
 | `03-Create-Structure.ps1` | OUs, security groups, users and memberships from a CSV | **Done** |
 | `04-Configure-GPOs.ps1` | Sales share and permissions, account lockout, logon banner, Sales Control Panel restriction, S: drive map with item-level targeting | **Done** |
 | `05-Join-Client.ps1` | Check DHCP/DNS, rename and join a workstation into OU=Workstations | **Done** |
-| `06-Hardening-and-Recovery.ps1` | AD Recycle Bin, separate admin account in Domain Admins, backup disk, Windows Server Backup with a nightly system state backup task | **In testing** |
+| `06-Hardening-and-Recovery.ps1` | AD Recycle Bin, separate admin account in Domain Admins, backup disk, Windows Server Backup with a nightly system state backup task | **Done** |
 
 ## Full rebuild order
 
@@ -161,6 +161,27 @@ Existing GPOs are detected by name; pass `-BannerGpoName`, `-SalesGpoName` or `-
 
 - WhatIf against the hand-built domain: 13 items already in place, 0 errors.
 - Rebuild test: the three GPOs were deleted (after `Backup-GPO`) and recreated by the script. On CLIENT01 the logon banner appeared before sign-in, a Sales-Team user (mchen) got `S:` and had Control Panel blocked, and an IT user (dpatel) got no `S:` drive.
+
+## 06-Hardening-and-Recovery.ps1
+
+Run on DC01 after a second virtual disk (40 GB) has been added to the VM.
+
+1. **AD Recycle Bin:** enabled (permanent), so deleted users and groups can be restored with their memberships
+2. **Separate admin account:** `arivera.adm` in the IT OU, member of Domain Admins; everyday work uses a normal account
+3. **Backup volume:** finds the blank disk, initializes it and formats it as NTFS `Backup`
+4. **Windows Server Backup:** installs the feature and registers a nightly scheduled task that runs a system state backup; `-BackupNow` also runs one immediately
+
+```powershell
+.\scripts\06-Hardening-and-Recovery.ps1 -WhatIf
+.\scripts\06-Hardening-and-Recovery.ps1 -BackupNow
+wbadmin get versions
+```
+
+### Tested result
+
+- Real run: 0 errors. System state backup to `E:` completed (can recover System State); task "JWLab System State Backup" is Ready.
+- Domain Admins shows Administrator and Alex Rivera (Admin).
+- Recycle Bin drill: `jkim` deleted with `Remove-ADUser`, restored with `Restore-ADObject`, and came back still in Sales-Team.
 
 ## Skills practiced in the lab
 
