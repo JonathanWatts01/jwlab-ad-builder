@@ -131,7 +131,7 @@ try {
 
         if (Get-DhcpServerv4Scope -ScopeId $NetworkId -ErrorAction SilentlyContinue) {
             $opts   = Get-DhcpServerv4OptionValue -ScopeId $NetworkId -ErrorAction SilentlyContinue
-            $have   = @{}; foreach ($op in $opts) { $have[$op.OptionId] = ($op.Value -join ',') }
+            $have   = @{}; foreach ($op in $opts) { $have[[int]$op.OptionId] = ($op.Value -join ',') }   # OptionId is UInt32; cast so it matches the int keys below
             $wanted = @{ 3 = $Router; 6 = $dcIP; 15 = $dnsRoot }
             $same   = ($have[3] -eq $wanted[3]) -and ($have[6] -eq $wanted[6]) -and ($have[15] -eq $wanted[15])
             if ($same) {
