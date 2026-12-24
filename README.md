@@ -28,11 +28,11 @@ JWLab (OU)
 
 | Script | What it does | Status |
 |--------|--------------|--------|
-| `01-Build-DC.ps1` | Static IP, DNS, rename, install AD DS, create the forest (run twice, restart between) | **In testing** |
-| `02-Configure-Services.ps1` | DNS forwarders, reverse zone, DHCP role, authorization, scope and options | **In testing** |
+| `01-Build-DC.ps1` | Static IP, DNS, rename, install AD DS, create the forest (run twice, restart between) | **Done** |
+| `02-Configure-Services.ps1` | DNS forwarders, reverse zone, DHCP role, authorization, scope and options | **Done** |
 | `03-Create-Structure.ps1` | OUs, security groups, users and memberships from a CSV | **Done** |
 | `04-Configure-GPOs.ps1` | Sales share and permissions, account lockout, logon banner, Sales Control Panel restriction, S: drive map with item-level targeting | **Done** |
-| `05-Join-Client.ps1` | Check DHCP/DNS, rename and join a workstation into OU=Workstations | **In testing** |
+| `05-Join-Client.ps1` | Check DHCP/DNS, rename and join a workstation into OU=Workstations | **Done** |
 
 ## Full rebuild order
 
@@ -44,6 +44,33 @@ On fresh evaluation VMs attached to the `LabNet` NAT network (VirtualBox NAT DHC
 4. Install Windows 11 on the client VM, download the repo, run `05-Join-Client.ps1` as the local admin.
 
 Run every script with `-WhatIf` first.
+
+## Full rebuild test (December 24, 2026)
+
+All five scripts were run in order on brand-new evaluation VMs, with the repo downloaded straight from GitHub onto each machine:
+
+| Step | Result |
+|------|--------|
+| `01-Build-DC.ps1` | Stage 1 set 10.10.10.10, DNS 127.0.0.1, renamed to DC01; stage 2 created `jwlab.internal`. Re-run reports "already a domain controller". |
+| `02-Configure-Services.ps1` | Forwarders, reverse zone, DHCP role, authorization, scope 10.10.10.100-200 with options. Re-run: 7 already in place, 0 changed, 0 errors. |
+| `03-Create-Structure.ps1` | 6 OUs, 3 groups, 5 users, 5 memberships, 0 errors. |
+| `04-Configure-GPOs.ps1` | Share, lockout, banner, Control Panel GPO, targeted S: drive map, 0 errors. |
+| `05-Join-Client.ps1` | Client got lease 10.10.10.100 from the new DHCP server, found the DC via DNS SRV, joined into `OU=Workstations`, renamed to CLIENT01. |
+
+End-to-end check on the rebuilt client: logon banner shown, a Sales-Team user (mchen) was forced to change the temporary password, received `S:` automatically, could create files on it, and was blocked from Control Panel.
+
+### Bugs found and fixed during the rebuild
+
+- **Empty forwarder list:** a fresh DNS server has no forwarders, and `Compare-Object` fails on an empty list. Replaced with a sorted string comparison.
+- **DHCP option IDs:** `Get-DhcpServerv4OptionValue` returns `OptionId` as UInt32, so hashtable lookups with int keys never matched and the script always reported "changed". Cast to `[int]`.
+- **Chicken-and-egg DNS:** the fixed script couldn't be downloaded because the DC had no forwarders yet, which was the bug being fixed. Set forwarders by hand, cleared the DNS server cache (`Clear-DnsServerCache`), then pulled the fix.
+
+### Rebuild tips
+
+- Give the DC VM plain NAT only long enough to download the repo, then switch it to `LabNet` before running `01-Build-DC.ps1`.
+- Clients can go straight onto `LabNet`; the DC provides DHCP and internet DNS.
+- During Windows 11 setup, create a local account (Sign-in options, Domain join instead); the AD join is done by `05-Join-Client.ps1`.
+- `raw.githubusercontent.com` caches for a few minutes after an upload; add `?x=$(Get-Random)` to the URL to get the newest file.
 
 ## 03-Create-Structure.ps1
 
