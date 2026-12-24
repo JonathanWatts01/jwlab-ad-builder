@@ -52,8 +52,9 @@ Write-Host "`nDomain: $dnsRoot   Server: $fqdn ($dcIP)" -ForegroundColor Cyan
 # --- 1. DNS forwarders ------------------------------------------------------
 Write-Host "`n[1/4] DNS forwarders" -ForegroundColor Cyan
 try {
-    $current = @((Get-DnsServerForwarder).IPAddress | ForEach-Object { $_.IPAddressToString })
-    if (-not (Compare-Object $current $Forwarders)) {
+    $current = @((Get-DnsServerForwarder).IPAddress | Where-Object { $_ } | ForEach-Object { $_.IPAddressToString })
+    $same    = (($current | Sort-Object) -join ',') -eq (($Forwarders | Sort-Object) -join ',')
+    if ($same) {
         Write-Step 'exists' "forwarders $($Forwarders -join ', ')"
     }
     elseif ($PSCmdlet.ShouldProcess('DNS server', "Set forwarders $($Forwarders -join ', ')")) {
