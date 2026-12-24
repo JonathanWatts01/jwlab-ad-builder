@@ -28,11 +28,22 @@ JWLab (OU)
 
 | Script | What it does | Status |
 |--------|--------------|--------|
-| `01-Build-DC.ps1` | Rename, static IP, install AD DS, promote to a new forest | Planned |
-| `02-Configure-Services.ps1` | DNS forwarders, DHCP scope and options | Planned |
+| `01-Build-DC.ps1` | Static IP, DNS, rename, install AD DS, create the forest (run twice, restart between) | **In testing** |
+| `02-Configure-Services.ps1` | DNS forwarders, reverse zone, DHCP role, authorization, scope and options | **In testing** |
 | `03-Create-Structure.ps1` | OUs, security groups, users and memberships from a CSV | **Done** |
 | `04-Configure-GPOs.ps1` | Sales share and permissions, account lockout, logon banner, Sales Control Panel restriction, S: drive map with item-level targeting | **Done** |
-| `05-Join-Client.ps1` | Join a workstation to the domain and move it to Workstations | Planned |
+| `05-Join-Client.ps1` | Check DHCP/DNS, rename and join a workstation into OU=Workstations | **In testing** |
+
+## Full rebuild order
+
+On fresh evaluation VMs attached to the `LabNet` NAT network (VirtualBox NAT DHCP turned off):
+
+1. Install Windows Server on the DC VM. **Download this repo first** (Code > Download ZIP) and extract it to `C:\Scripts`, because stage 1 points DNS at the server itself.
+2. DC01: `01-Build-DC.ps1` (stage 1, restart), `01-Build-DC.ps1` again (stage 2, creates the forest and restarts).
+3. DC01, signed in as `JWLAB\Administrator`: `02-Configure-Services.ps1`, then copy `data\users.sample.csv` to `data\users.csv` (add any other users) and run `03-Create-Structure.ps1 -CsvPath .\data\users.csv`, then `04-Configure-GPOs.ps1`.
+4. Install Windows 11 on the client VM, download the repo, run `05-Join-Client.ps1` as the local admin.
+
+Run every script with `-WhatIf` first.
 
 ## 03-Create-Structure.ps1
 
