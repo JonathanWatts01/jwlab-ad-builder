@@ -34,7 +34,7 @@ JWLab (OU)
 | `04-Configure-GPOs.ps1` | Sales share and permissions, account lockout, logon banner, Sales Control Panel restriction, S: drive map with item-level targeting | **Done** |
 | `05-Join-Client.ps1` | Check DHCP/DNS, rename and join a workstation into OU=Workstations | **Done** |
 | `06-Hardening-and-Recovery.ps1` | AD Recycle Bin, separate admin account in Domain Admins, backup disk, Windows Server Backup with a nightly system state backup task | **Done** |
-| `07-AD-Audit-Report.ps1` | Read-only audit: unexpected admins (recursive), disabled accounts still in groups, passwords that never expire, stale and never-used accounts; HTML and CSV report | **In testing** |
+| `07-AD-Audit-Report.ps1` | Read-only audit: unexpected admins (recursive), disabled accounts still in groups, passwords that never expire, stale and never-used accounts; HTML and CSV report | **Done** |
 
 ## Full rebuild order
 
@@ -184,6 +184,38 @@ wbadmin get versions
 - Domain Admins shows Administrator and Alex Rivera (Admin).
 - Recycle Bin drill: `jkim` deleted with `Remove-ADUser`, restored with `Restore-ADObject`, and came back still in Sales-Team.
 
+## 07-AD-Audit-Report.ps1
+
+Read-only audit of the domain. Changes nothing, so it can run any time (or on a schedule).
+
+| Severity | Finding |
+|----------|---------|
+| High | Unexpected privileged access (admin group member not in `-ApprovedAdmins`), checked recursively through nested groups |
+| High | Password not required |
+| Medium | Disabled but still in groups (offboarding not finished) |
+| Medium | Password never expires |
+| Medium | Stale account (no sign-in for `-StaleDays`, default 90) |
+| Low | Never signed in (created more than `-NewAccountDays` ago, default 14) |
+| Info | Approved privileged access |
+
+All users are read in one query and every check filters that list. Results are saved as a styled HTML report with summary cards and as a CSV, both timestamped in `C:\Scripts\Reports`.
+
+```powershell
+.\scripts\07-AD-Audit-Report.ps1
+.\scripts\07-AD-Audit-Report.ps1 -StaleDays 60 -ApprovedAdmins Administrator, arivera.adm
+```
+
+### Tested result
+
+Three findings were planted (a sales user added to Domain Admins, a disabled user left in a group, a password set to never expire), then fixed after the first report:
+
+| Report | High | Medium | Low | Info |
+|--------|------|--------|-----|------|
+| Before remediation | 1 | 3 | 4 | 2 |
+| After remediation | 0 | 1 | 4 | 2 |
+
+The remaining Medium is the built-in Administrator account, documented as an accepted exception. The High finding showed the sales user in both Domain Admins and Administrators, the second through nesting, which only the recursive check catches.
+
 ## Skills practiced in the lab
 
 - Active Directory: OUs, users, groups, delegation, separate admin accounts, AD Recycle Bin
@@ -192,6 +224,7 @@ wbadmin get versions
 - Backup and recovery: Windows Server Backup system state, DSRM
 - Jira Service Management: request types, queues, SLAs, automation flows, Confluence knowledge base
 - PowerShell automation for repeatable builds
+- PowerShell reporting: AD access reviews with HTML and CSV output
 
 ## Notes
 
