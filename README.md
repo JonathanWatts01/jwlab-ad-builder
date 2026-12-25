@@ -34,6 +34,7 @@ JWLab (OU)
 | `04-Configure-GPOs.ps1` | Sales share and permissions, account lockout, logon banner, Sales Control Panel restriction, S: drive map with item-level targeting | **Done** |
 | `05-Join-Client.ps1` | Check DHCP/DNS, rename and join a workstation into OU=Workstations | **Done** |
 | `06-Hardening-and-Recovery.ps1` | AD Recycle Bin, separate admin account in Domain Admins, backup disk, Windows Server Backup with a nightly system state backup task | **Done** |
+| `07-AD-Audit-Report.ps1` | Read-only audit: unexpected admins (recursive), disabled accounts still in groups, passwords that never expire, stale and never-used accounts; HTML and CSV report | **In testing** |
 
 ## Full rebuild order
 
